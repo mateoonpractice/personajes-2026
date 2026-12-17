@@ -103,6 +103,7 @@
     <h2>¡Gracias por votar!</h2>
     <p id="gracias-texto">Tu respuesta quedó registrada.</p>
     <a class="btn" href="resultados.html">Ver resultados en vivo</a>
+    <div><button type="button" id="otra-vez" style="margin-top:12px">Votar otra vez</button></div>
   </section>
 
   <section id="error" class="card center" hidden>
@@ -218,13 +219,16 @@ $("form").addEventListener("submit", (ev) => {
   else enviar();
 });
 $("atras").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
+$("otra-vez").addEventListener("click", () => {
+  for (const k of Object.keys(elecciones)) delete elecciones[k];
+  idx = 0;
+  $("gracias-texto").textContent = "Tu respuesta quedó registrada.";
+  render();
+  mostrar("encuesta");
+  window.scrollTo({ top: 0 });
+});
 
 (async function init() {
-  if (storage("p26_votado") === "1") {
-    $("gracias-texto").textContent = "Ya votaste desde este dispositivo. ¡Gracias por participar!";
-    mostrar("gracias");
-    return;
-  }
   try {
     const [ps, os] = await Promise.all([
       api("/rest/v1/preguntas?select=id,orden,titulo&order=orden"),
