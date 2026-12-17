@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personajes del año 2026 · Encuesta</title>
+<meta name="description" content="Vota por los personajes y hechos del año 2026.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --text: #191919;
+    --muted: #666666;
+    --line: #e4e2dc;
+    --accent: #257de0;
+    --accent-ink: #ffffff;
+    --accent-soft: #e8f1fc;
+    --error: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121212;
+      --card: #1d1d1d;
+      --text: #efefef;
+      --muted: #9c9c9c;
+      --line: #333333;
+      --accent: #338ced;
+      --accent-ink: #ffffff;
+      --accent-soft: #1b2b40;
+      --error: #f2b8b5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0 0 20px; color: var(--muted); }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .step-label { font-size: .85rem; color: var(--muted); margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 16px; }
+  .card h2 { font-size: 1.25rem; margin: 0 0 14px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0; }
+  .opt {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 12px;
+    margin-bottom: 8px; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .opt:hover { border-color: var(--accent); }
+  .opt input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+  .opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .opt strong { display: block; font-weight: 600; }
+  .opt small { display: block; color: var(--muted); margin-top: 2px; font-size: .85rem; }
+  .nav { display: flex; gap: 10px; margin-top: 16px; }
+  button {
+    font: inherit; font-weight: 600; border-radius: 10px; padding: 12px 18px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .msg { margin-top: 12px; color: var(--error); min-height: 1.2em; font-size: .9rem; }
+  .center { text-align: center; }
+  .center h2 { font-size: 1.4rem; }
+  a.btn {
+    display: inline-block; margin-top: 12px; padding: 12px 18px; border-radius: 10px;
+    background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600;
+  }
+  footer { margin-top: 24px; text-align: center; font-size: .8rem; color: var(--muted); }
+  footer a { color: inherit; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Personajes del año 2026</h1>
+    <p>Elige una opción en cada categoría. Toma menos de 2 minutos.</p>
+  </header>
+
+  <div id="cargando" class="card center">Cargando encuesta…</div>
+
+  <section id="encuesta" hidden>
+    <div class="progress" aria-hidden="true"><div id="barra"></div></div>
+    <div class="step-label" id="paso"></div>
+    <form id="form" class="card" novalidate>
+      <fieldset id="pregunta"></fieldset>
+      <div class="nav">
+        <button type="button" id="atras">Atrás</button>
+        <button type="submit" class="primary" id="siguiente">Siguiente</button>
+      </div>
+      <div class="msg" id="msg" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="gracias" class="card center" hidden>
+    <h2>¡Gracias por votar!</h2>
+    <p id="gracias-texto">Tu respuesta quedó registrada.</p>
+    <a class="btn" href="resultados.html">Ver resultados en vivo</a>
+  </section>
+
+  <section id="error" class="card center" hidden>
+    <h2>No pudimos cargar la encuesta</h2>
+    <p>Revisa tu conexión e intenta de nuevo.</p>
+    <button type="button" onclick="location.reload()">Reintentar</button>
+  </section>
+
+  <footer><a href="resultados.html">Ver resultados</a></footer>
+</main>
+
+<script>
+const SUPABASE_URL = "https://yyoscqnvddmpzrcsgvun.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3YapNOEDm4tvIeGOHcPqAg_KrJG7cNN";
+const H = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+
+const $ = (id) => document.getElementById(id);
+let preguntas = [];
+let idx = 0;
+const elecciones = {};
+
+function storage(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, val);
+  } catch (e) { return null; }
+}
+
+function dispositivo() {
+  let id = storage("p26_dispositivo");
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+    storage("p26_dispositivo", id);
+  }
+  return id;
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(SUPABASE_URL + path, { headers: H, ...opts });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((body && body.message) || ("HTTP " + r.status));
+  return body;
+}
+
+function mostrar(seccion) {
+  for (const s of ["cargando", "encuesta", "gracias", "error"]) $(s).hidden = s !== seccion;
+}
+
+function render() {
+  const p = preguntas[idx];
+  const total = preguntas.length;
+  $("barra").style.width = ((idx) / total * 100) + "%";
+  $("paso").textContent = "Pregunta " + (idx + 1) + " de " + total;
+  const fs = $("pregunta");
+  fs.replaceChildren();
+  const lg = document.createElement("legend");
+  const h2 = document.createElement("h2");
+  h2.textContent = p.titulo;
+  lg.appendChild(h2);
+  fs.appendChild(lg);
+  for (const o of p.opciones) {
+    const label = document.createElement("label");
+    label.className = "opt";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = "q" + p.id; input.value = o.id;
+    if (elecciones[p.id] === o.id) input.checked = true;
+    input.addEventListener("change", () => { elecciones[p.id] = o.id; $("msg").textContent = ""; });
+    const div = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = o.etiqueta;
+    div.appendChild(strong);
+    if (o.detalle) {
+      const small = document.createElement("small");
+      small.textContent = o.detalle;
+      div.appendChild(small);
+    }
+    label.append(input, div);
+    fs.appendChild(label);
+  }
+  $("atras").disabled = idx === 0;
+  $("siguiente").textContent = idx === total - 1 ? "Enviar mi voto" : "Siguiente";
+  $("msg").textContent = "";
+}
+
+async function enviar() {
+  const btn = $("siguiente");
+  btn.disabled = true; btn.textContent = "Enviando…";
+  try {
+    await api("/rest/v1/rpc/enviar_respuesta", {
+      method: "POST",
+      body: JSON.stringify({ p_dispositivo: dispositivo(), p_respuestas: elecciones })
+    });
+    storage("p26_votado", "1");
+    $("barra").style.width = "100%";
+    mostrar("gracias");
+  } catch (e) {
+    if (String(e.message).includes("ya_respondio")) {
+      storage("p26_votado", "1");
+      $("gracias-texto").textContent = "Ya habías votado desde este dispositivo. Solo se cuenta un voto por dispositivo.";
+      mostrar("gracias");
+    } else {
+      $("msg").textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";
+      btn.disabled = false; btn.textContent = "Enviar mi voto";
+    }
+  }
+}
+
+$("form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const p = preguntas[idx];
+  if (!elecciones[p.id]) { $("msg").textContent = "Elige una opción para continuar."; return; }
+  if (idx < preguntas.length - 1) { idx++; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else enviar();
+});
+$("atras").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
+
+(async function init() {
+  if (storage("p26_votado") === "1") {
+    $("gracias-texto").textContent = "Ya votaste desde este dispositivo. ¡Gracias por participar!";
+    mostrar("gracias");
+    return;
+  }
+  try {
+    const [ps, os] = await Promise.all([
+      api("/rest/v1/preguntas?select=id,orden,titulo&order=orden"),
+      api("/rest/v1/opciones?select=id,pregunta_id,orden,etiqueta,detalle&order=pregunta_id,orden")
+    ]);
+    preguntas = ps.map(p => ({ ...p, opciones: os.filter(o => o.pregunta_id === p.id) }));
+    render();
+    mostrar("encuesta");
+  } catch (e) {
+    mostrar("error");
+  }
+})();
+</script>
+</body>
+</html>
