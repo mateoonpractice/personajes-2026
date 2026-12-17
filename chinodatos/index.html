@@ -152,6 +152,19 @@ function mostrar(seccion) {
   for (const s of ["cargando", "encuesta", "gracias", "error"]) $(s).hidden = s !== seccion;
 }
 
+// Orden aleatorio de las opciones (Fisher-Yates), distinto para cada persona y cada voto.
+function barajar(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function barajarOpciones() {
+  for (const p of preguntas) p.opciones = barajar(p.opciones);
+}
+
 function render() {
   const p = preguntas[idx];
   const total = preguntas.length;
@@ -222,6 +235,7 @@ $("atras").addEventListener("click", () => { if (idx > 0) { idx--; render(); } }
 $("otra-vez").addEventListener("click", () => {
   for (const k of Object.keys(elecciones)) delete elecciones[k];
   idx = 0;
+  barajarOpciones();
   $("gracias-texto").textContent = "Tu respuesta quedó registrada.";
   render();
   mostrar("encuesta");
@@ -235,6 +249,7 @@ $("otra-vez").addEventListener("click", () => {
       api("/rest/v1/opciones?select=id,pregunta_id,orden,etiqueta,detalle&order=pregunta_id,orden")
     ]);
     preguntas = ps.map(p => ({ ...p, opciones: os.filter(o => o.pregunta_id === p.id) }));
+    barajarOpciones();
     render();
     mostrar("encuesta");
   } catch (e) {
