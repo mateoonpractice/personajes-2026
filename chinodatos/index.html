@@ -227,7 +227,7 @@ async function enviar() {
   } catch (e) {
     if (String(e.message).includes("ya_respondio")) {
       storage("p26_votado", "1");
-      $("gracias-texto").textContent = "Ya habías votado desde este dispositivo. Solo se cuenta un voto por dispositivo.";
+      $("gracias-texto").textContent = "Ya habías votado desde este dispositivo. Solo se permite un voto por dispositivo.";
       mostrar("gracias");
     } else {
       $("msg").textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";
@@ -246,6 +246,13 @@ $("form").addEventListener("submit", (ev) => {
 $("atras").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
 
 (async function init() {
+  // Un voto por dispositivo: si este navegador ya votó, no se muestra la encuesta.
+  if (storage("p26_votado") === "1") {
+    $("gracias").querySelector("h2").textContent = "Ya votaste";
+    $("gracias-texto").textContent = "Ya registramos un voto desde este dispositivo. Solo se permite un voto por dispositivo.";
+    mostrar("gracias");
+    return;
+  }
   try {
     const [ps, os] = await Promise.all([
       api("/rest/v1/preguntas?select=id,orden,titulo&order=orden"),
