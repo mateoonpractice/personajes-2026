@@ -78,14 +78,15 @@
   /* Marca: banda oscura para el logo de La Tribu (es blanco y verde) */
   .marca { background: #2b2b2b; display: flex; justify-content: center; padding: clamp(14px, 3vw, 22px) 16px; }
   .marca img { display: block; width: clamp(150px, 42vw, 240px); height: auto; }
-  /* Pie con el logo de Marketing Plus */
-  .pie { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: .78rem; color: var(--muted); }
-  .pie .mk { display: inline-block; background: #ffffff; border-radius: 8px; padding: 6px 10px; line-height: 0; }
-  .pie .mk img { display: block; width: clamp(140px, 40vw, 180px); height: auto; }
+  body.fija, .viz-root { min-height: 100vh; display: flex; flex-direction: column; }
+  body.fija > main, .viz-root > main { flex: 1; width: 100%; }
+  /* Pie: franja blanca con el logo de Marketing Plus */
+  .pie { background: #ffffff; border-top: 1px solid #e4e2dc; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: clamp(16px, 3vw, 22px) 16px; font-size: .8rem; color: #555555; }
+  .pie img { display: block; width: clamp(150px, 42vw, 200px); height: auto; }
   [hidden] { display: none !important; }
 </style>
 </head>
-<body>
+<body class="fija">
 <div class="marca"><img src="logolatribu.svg" alt="La Tribu con Pencho Duque" width="240" height="144"></div>
 <main>
   <header>
@@ -112,7 +113,6 @@
     <h2>¡Gracias por votar!</h2>
     <p id="gracias-texto">Tu respuesta quedó registrada.</p>
     <a class="btn" href="resultados.html">Ver resultados en vivo</a>
-    <div><button type="button" id="otra-vez" style="margin-top:12px">Votar otra vez</button></div>
   </section>
 
   <section id="error" class="card center" hidden>
@@ -121,13 +121,11 @@
     <button type="button" onclick="location.reload()">Reintentar</button>
   </section>
 
-  <p class="center" style="margin-top:20px;font-size:.85rem"><a href="resultados.html" style="color:var(--muted)">Ver resultados</a></p>
-
-  <footer class="pie">
-    <span>Estudio realizado por</span>
-    <span class="mk"><img src="logomkplus.png" alt="Marketing Plus · customer intelligence" width="180" height="24"></span>
-  </footer>
 </main>
+<footer class="pie">
+  <span>Realizado por:</span>
+  <img src="logomkplus.png" alt="Marketing Plus · customer intelligence" width="200" height="27">
+</footer>
 
 <script>
 const SUPABASE_URL = "https://yyoscqnvddmpzrcsgvun.supabase.co";
@@ -246,15 +244,6 @@ $("form").addEventListener("submit", (ev) => {
   else enviar();
 });
 $("atras").addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
-$("otra-vez").addEventListener("click", () => {
-  for (const k of Object.keys(elecciones)) delete elecciones[k];
-  idx = 0;
-  barajarOpciones();
-  $("gracias-texto").textContent = "Tu respuesta quedó registrada.";
-  render();
-  mostrar("encuesta");
-  window.scrollTo({ top: 0 });
-});
 
 (async function init() {
   try {
